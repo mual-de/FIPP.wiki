@@ -25,11 +25,34 @@ classDiagram
   class GenericPipelineElementWithPool{
      -ImagePool imgPool
      - createImagePool(int size, ImageFormat format)
+      -doCalculation()
   }
   GenericPipelineElement <|-- GenericPipelineElementWithPool
   ImagePool   --* GenericPipelineElementWithPool
 
-   class GenericPipelineTeeElement{
+   class GenericPipelineElementMiMo{
+     -vector<GenericPipelineElementPtr> predecessors
+     -vector<GenericPipelineElementPtr> successors
+     -sendImageToSuccessors(GenericImageContainerPtr img)
+     +connectPredecessor(GenericPipelineElementPtr elem)
+     +connectSuccessor(GenericPipelineElementPtr elem)
+     -doCalculation()
+    }
+
+    class GenericPipelineElementSiMo{
+      -vector<GenericPipelineElementPtr> successors
+      -sendImageToSuccessors(GenericImageContainerPtr img)
+      +connectSuccessor(GenericPipelineElementPtr elem)
+      -doCalculation()
+    }
+
+    class GenericPipelineElementMiSo{
+      -vector<GenericPipelineElementPtr> predecessors
+     +connectPredecessor(GenericPipelineElementPtr elem)
+      -doCalculation()
+    }
+
+class GenericPipelineElementMiMoWp{
      -vector<GenericPipelineElementPtr> predecessors
      -vector<GenericPipelineElementPtr> successors
      -sendImageToSuccessors(GenericImageContainerPtr img)
@@ -37,6 +60,26 @@ classDiagram
      +connectSuccessor(GenericPipelineElementPtr elem)
 }
 
-   GenericPipelineElement <|-- GenericPipelineTeeElement
+class GenericPipelineElementSiMoWp{
+      -vector<GenericPipelineElementPtr> successors
+      -sendImageToSuccessors(GenericImageContainerPtr img)
+      +connectSuccessor(GenericPipelineElementPtr elem)
+      -doCalculation()
+    }
+
+    class GenericPipelineElementMiSoWp{
+      -vector<GenericPipelineElementPtr> predecessors
+     +connectPredecessor(GenericPipelineElementPtr elem)
+      -doCalculation()
+    }
+
+
+
+   GenericPipelineElement <|-- GenericPipelineElementMiMo
+GenericPipelineElement <|-- GenericPipelineElementSiMo
+GenericPipelineElement <|-- GenericPipelineElementMiSo
+  GenericPipelineElementWithPool <| -- GenericPipelineElementMiMoWp
+GenericPipelineElementWithPool <| -- GenericPipelineElementSiMoWp
+GenericPipelineElementWithPool <| -- GenericPipelineElementMiSoWp
 
 ```
