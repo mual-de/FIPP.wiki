@@ -76,10 +76,10 @@ class GenericPipelineElementSiMoWp{
 
 
    GenericPipelineElement <|-- GenericPipelineElementMiMo
-GenericPipelineElement <|-- GenericPipelineElementSiMo
-GenericPipelineElement <|-- GenericPipelineElementMiSo
-  GenericPipelineElementWithPool <| -- GenericPipelineElementMiMoWp
-GenericPipelineElementWithPool <| -- GenericPipelineElementSiMoWp
-GenericPipelineElementWithPool <| -- GenericPipelineElementMiSoWp
+   GenericPipelineElement <|-- GenericPipelineElementSiMo
+   GenericPipelineElement <|-- GenericPipelineElementMiSo
+   GenericPipelineElementWithPool <| -- GenericPipelineElementMiMoWp
+   GenericPipelineElementWithPool <| -- GenericPipelineElementSiMoWp
+   GenericPipelineElementWithPool <| -- GenericPipelineElementMiSoWp
 
 ```
