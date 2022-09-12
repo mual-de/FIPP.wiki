@@ -58,11 +58,9 @@ classDiagram
    ImageContainer"many"  --* ImagePool 
 
    class GenericPipelineElement{
+     <<abstract>>
      +String elementName
      +int32  elementId
-     -GenericPipelineElementPtr predecessor
-     -GenericPipelineElementPtr successor
-     +PipelineElement(String elementName, YAML::Node configuration)
      +startElement() bool
      +stopElement() bool
      +connectPredecessor(GenericPipelineElementPtr elem)
@@ -80,6 +78,14 @@ classDiagram
   GenericPipelineElement <|-- GenericPipelineElementWithPool
   ImagePool   --* GenericPipelineElementWithPool
 
+  class GenericPipelineElementSiSo{
+     -GenericPipelineElementPtr predecessor
+     -GenericPipelineElementPtr successor
+     -sendImageToSuccessors(GenericImageContainerPtr img)
+     +connectPredecessor(GenericPipelineElementPtr elem)
+     +connectSuccessor(GenericPipelineElementPtr elem)
+     -doCalculation()
+    }
    class GenericPipelineElementMiMo{
      -vector<GenericPipelineElementPtr> predecessors
      -vector<GenericPipelineElementPtr> successors
@@ -124,7 +130,7 @@ class GenericPipelineElementSiMoWp{
     }
 
 
-
+   GenericPipelineElement <|-- GenericPipelineElementSiSo
    GenericPipelineElement <|-- GenericPipelineElementMiMo
    GenericPipelineElement <|-- GenericPipelineElementSiMo
    GenericPipelineElement <|-- GenericPipelineElementMiSo
