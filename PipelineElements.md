@@ -1,28 +1,106 @@
 ## Introduction
-Pipeline Elements are the basis for every image processing pipeline. Each element does one specific task which can be executed in a timeslot $\Delta T$. This timeslot depends on your own needs. If you have a camera system with 20fps your timeslot is $\Delta T = 50ms$. As mentioned in [Home] it is necessary that a PipelineElements needs to be faster than a given timeslot also other pipeline elements are running in parallel. If some restricted ressources are used inside several pipeline elements (e.g. hardware accelerators like gpus or Nvidias DLA/VIC) some testing is needed to check this timing. Profiling tools are planed but not implemented yet.
+Pipeline Elements are the basis for every image processing pipeline. Each element does one specific task which can be executed in a timeslot $\Delta T$. This timeslot depends on your own needs. If you have a camera system with 20fps your timeslot is $\Delta T = 50ms$. It is necessary that a PipelineElements needs to be faster than a given timeslot also other pipeline elements are running in parallel. If some restricted ressources are used inside several pipeline elements (e.g. hardware accelerators like gpus or Nvidias DLA/VIC) some testing is needed to check this timing. Profiling tools are planed but not implemented yet.
 
-FIPP provides four different kinds of pipeline elements. Each pipeline element is available with or without an own image pool. An image pool is needed if an element creates new image buffers. This could be for example an image format converter (rgb to grayscale, resize). The functionality of an image pool and why it is necessary is explained in [Image Pool]. 
+All PipelineElements are derived from IGenericPipelineElement (as shown in the class diagramm below). Three subtypes of these IGenericPipelineELement exists: IGenericSource, IGenericSink and IGenericPlugin.
 
-### Single input single output (SISO)
-The common used pipeline element implemented in *GenericPipelineElement* and *GenericPipelineElementWp*. An image comes into the element, some processing is done and the image is send to the next pipeline element.
+```mermaid
+classDiagram
+   class IGenericPipelineElement{
+     <<abstract>>
+     +startElement() bool
+     +stopElement() bool
+     +getState() ElemenState
+     +getName() string
+     +getId() int
+     +getElementType() ElementTypes
+   }
 
-![pe_siso](https://user-images.githubusercontent.com/32105920/189521448-72a1b708-6c60-4fc7-8d0a-783be63bb883.png)
+   class IGenericSink{
+    <<abstract>>
+     +connectPredecessor(int elemId) void
+     +addImageToInputPipeline(img::ImageContainer img) void
+     +interogateConnection(img::ImageContainerConfig imgConfig, int predecessor id) bool
+   }
+
+   IGenericPipelineElement <|-- IGenericSink
+
+   class IGenericSource{
+    <<abstract>>
+     +connectSuccesor(IGenericSink successor) void
+     +interogateConnection() bool
+   }
+   IGenericPipelineElement <| -- IGenericSource
+
+   class IGenericPlugin{
+    <<abstract>>
+     +connectSuccesor(IGenericSink successor) void
+     +testInternalFunction(ImageContainerPtr img) ImageContainerPtr
+   }
+   IGenericSink <|-- IGenericPlugin
+
+   IGenericSink <|-- GenericSink
+   IGenericPlugin <|-- GenericPlugin
+   IGenericSource <|-- GenericSource
+   GenericPlugin <|-- GenericPluginSiSo
+   GenericPlugin <|-- GenericPluginSiSoWP
 
 
-### Mulitple input single output (MISO)
-This element is used for applications like image composition (e.g. picture in picture view, image mixing). The results can be stored in a new image provided by image pool or in a keyframe provided by one of the inputs.
 
-![pe_miso](https://user-images.githubusercontent.com/32105920/189521529-6602fcfc-f17e-465c-a290-d227a4ad77a6.png)
+```
 
-### Single input multiple output (SIMO)
+## IGenericSource and GenericSource
+IGenericSource is the abstract subclass of IGenericPipelineElement for all Sources. Sources are elements which creates new images. For example an camera interface can be a source. Also the central controller can act as a source element.
+Derived from IGenericSource is GenericSource as a basic implementation:
+```mermaid
+classDiagram
 
-Used by applications like T-elements to provide multiple pipeline elements with the output of a single source. The pipeline will be splitted into two ore more sub-pipelines. MISO-Plugins could combine these subpipelines into one pipeline based on image container meta data.
+class IGenericPipelineElement{
+     <<abstract>>
+     +startElement() bool
+     +stopElement() bool
+     +getState() ElemenState
+     +getName() string
+     +getId() int
+     +getElementType() ElementTypes
+   }
 
+class IGenericSource{
+    <<abstract>>
+     +connectSuccesor(IGenericSink successor) void
+     +interogateConnection() bool
+   }
+   IGenericPipelineElement <| -- IGenericSource
 
-![pe_simo](https://user-images.githubusercontent.com/32105920/189521804-168efa6c-e9ae-4b7f-a986-a503ec910ebe.png)
+class GenericSource{
++GenericSource(string elemName, int elemId, ILoggerPtr log)
++startElement(int predecessorId) bool
++stopElement() bool
++getName() string
++getId() int
++getElementType() ElementType
++getState() ElementState
++connectSuccesor(IGenericSinkPtr elem) void
++interrogateConnection() bool
+#m_elementName string
+#m_elemId int
+#m_log ILoggerPtr
+#m_frameNumber unsigned long long int
+#m_inputLockMutex mutex
+#m_stop atomic_bool
+#m_state ElementState
+#m_workerThread thread
+#m_successor IGenericSinkPtr
+#m_sourceConfig ImageContainerConfig
+#doCalculation(ImageContainerPtr img)
+#startThread() void
+#stopThread() bool
+#initializeInterfaces() bool
+#closeInterfaces() bool
+-run() void
+}
+IGenericSource <|-- GenericSource
 
-
-
-
+```
+If you derive your own source element from GenericSource you need only implement your own doCalculation method. This method is called periodically by the run method of GenericSource with a given fps count. To initialize your own interface (e.g. V4L2) use the initializeInterfaces method. Shutdown of the interfaces is handled inside closeInterfaces
 
 
